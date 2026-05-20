@@ -1,0 +1,47 @@
+# ============================================================
+# Faceswap App - .gitignore
+# ============================================================
+
+# ---- ONNX Models (Large files, download separately) ----
+backend/models/*.onnx
+backend/models/*.zip
+backend/inswapper_128.onnx
+
+# ---- Downloaded DNN Models (auto-downloaded by code) ----
+backend/models/deploy.prototxt
+backend/models/res10_300x300_ssd_iter_140000.caffemodel
+
+# ---- Output Videos & Temp Files ----
+*.mp4
+*.avi
+*.mov
+*.mkv
+!frontend/node_modules/**/*.mp4
+tmp_swap_probe.jpg
+test_source.jpg
+test_target.jpg
+test_output.jpg
+
+# ---- Python Bytecode ----
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ---- Virtual Environment ----
+venv/
+env/
+.venv/
+.conda/
+
+# ---- IDE / OS Files ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---- React Frontend ----
+frontend/node_modules/
+frontend/build/

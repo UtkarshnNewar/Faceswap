@@ -1,0 +1,40 @@
+# ============================================================
+# Faceswap App - Backend Python Requirements
+# ============================================================
+# Install with: pip install -r requirements.txt
+# ============================================================
+
+# ---- Web Framework ----
+fastapi>=0.100.0
+uvicorn[standard]>=0.20.0
+python-multipart>=0.0.5
+
+# ---- Computer Vision & Math ----
+opencv-python>=4.8.0
+numpy>=1.24.0
+
+# ---- ONNX (Model Format) ----
+onnx>=1.14.0
+
+# ---- ONNX Runtime (Inference Engine) ----
+# For CPU-only (default):
+onnxruntime>=1.26.0
+# For GPU acceleration, uncomment the line below and comment out the line above:
+# onnxruntime-gpu>=1.26.0
+
+# ---- GPU Support (NVIDIA CUDA 12) ----
+# Required when using onnxruntime-gpu with CUDAExecutionProvider
+nvidia-cublas-cu12
+nvidia-cuda-runtime-cu12
+nvidia-cudnn-cu12
+nvidia-cufft-cu12
+nvidia-curand-cu12
+nvidia-cusolver-cu12
+nvidia-cusparse-cu12
+nvidia-nvjitlink-cu12
+
+# ============================================================
+# Frontend (separate)
+# ============================================================
+# cd frontend && npm install
+# Dependencies: react, react-dom, react-scripts, axios

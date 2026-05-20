@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Face Swap App</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.container { background: white; border-radius: 16px; padding: 40px; max-width: 480px; width: 100%; margin: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+h1 { font-size: 24px; margin-bottom: 24px; color: #1a1a2e; text-align: center; }
+.form-group { margin-bottom: 20px; }
+label { display: block; font-size: 14px; font-weight: 600; color: #333; margin-bottom: 6px; }
+input[type="file"] { width: 100%; padding: 10px; border: 2px dashed #ccc; border-radius: 8px; background: #fafafa; cursor: pointer; }
+input[type="file"]:hover { border-color: #4a90d9; }
+input[type="text"] { width: 100%; padding: 10px; border: 1px solid #c8ced8; border-radius: 8px; font-size: 14px; }
+input[type="text"]:focus { outline: 2px solid #b9d8f7; border-color: #4a90d9; }
+.submit-btn { width: 100%; padding: 14px; background: #4a90d9; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+.submit-btn:hover { background: #357abd; }
+.submit-btn:disabled { background: #aaa; cursor: not-allowed; }
+.result { margin-top: 24px; display: none; }
+.result.visible { display: block; }
+.result h3 { font-size: 16px; margin-bottom: 12px; }
+.preview { max-width: 100%; border-radius: 8px; }
+.download-btn { display: inline-block; margin-top: 12px; padding: 10px 20px; background: #28a745; color: white; text-decoration: none; border-radius: 6px; font-size: 14px; }
+.download-btn:hover { background: #218838; }
+.error { color: #dc3545; margin-top: 12px; text-align: center; display: none; }
+.error.visible { display: block; }
+.loading { display: none; text-align: center; margin-top: 12px; }
+.loading.visible { display: block; }
+.status { font-size: 13px; color: #4a5568; text-align: center; margin-bottom: 18px; }
+.spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #f3f3f3; border-top: 3px solid #4a90d9; border-radius: 50%; animation: spin 1s linear infinite; margin-right: 8px; vertical-align: middle; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🔄 Face Swap</h1>
+<div class="status" id="runtimeStatus">Checking runtime...</div>
+<form id="swapForm">
+<div class="form-group">
+<label for="sourceFace">Upload Source Face Image:</label>
+<input type="file" id="sourceFace" accept="image/*" required>
+</div>
+<div class="form-group">
+<label for="targetMedia">Upload Target Image or Video:</label>
+<input type="file" id="targetMedia" accept="image/*,video/*" required>
+</div>
+<div class="form-group">
+<label for="targetPrompt">Which face should change?</label>
+<input type="text" id="targetPrompt" value="largest" placeholder="largest, left, right, 1, 2, all, male, female">
+</div>
+<button type="submit" class="submit-btn" id="submitBtn">Swap Face</button>
+<div class="loading" id="loading">
+<span class="spinner"></span> <span id="loadingText">Processing...</span>
+</div>
+<div class="error" id="error"></div>
+</form>
+<div class="result" id="result">
+<h3>Result:</h3>
+<img id="resultImage" class="preview" style="display:none">
+<video id="resultVideo" class="preview" controls style="display:none"></video>
+<br>
+<a id="downloadBtn" class="download-btn" href="#" download>Download Result</a>
+</div>
+</div>
+<script>
+async function loadRuntimeStatus() {
+try {
+const response = await fetch('/status');
+const status = await response.json();
+document.getElementById('runtimeStatus').textContent = status.using_gpu
+? 'Runtime: GPU enabled. Smooth video mode keeps original frames and FPS.'
+: 'Runtime: CPU mode. Smooth video mode keeps original frames and FPS.';
+} catch {
+document.getElementById('runtimeStatus').textContent = 'Runtime status unavailable.';
+}
+}
+loadRuntimeStatus();
+
+document.getElementById('swapForm').addEventListener('submit', async (e) => {
+e.preventDefault();
+const sourceFile = document.getElementById('sourceFace').files[0];
+const targetFile = document.getElementById('targetMedia').files[0];
+const targetPrompt = document.getElementById('targetPrompt').value.trim() || 'largest';
+if (!sourceFile || !targetFile) return;
+const isVideo = targetFile.type.startsWith('video/');
+const endpoint = isVideo ? '/swap-video' : '/swap-image';
+const formData = new FormData();
+formData.append('source_face', sourceFile);
+formData.append('target_media', targetFile);
+formData.append('target_prompt', targetPrompt);
+document.getElementById('submitBtn').disabled = true;
+document.getElementById('loadingText').textContent = isVideo
+? 'Processing smooth video. This can take a long time; the preview and Download Result button will appear below this form.'
+: 'Processing image. The preview and Download Result button will appear below this form.';
+document.getElementById('loading').classList.add('visible');
+document.getElementById('error').classList.remove('visible');
+document.getElementById('error').textContent = '';
+document.getElementById('result').classList.remove('visible');
+try {
+const response = await fetch(endpoint, { method: 'POST', body: formData });
+if (!response.ok) {
+const errText = await response.text();
+throw new Error(errText || 'Face swap failed');
+}
+const blob = await response.blob();
+const url = URL.createObjectURL(blob);
+const resultDiv = document.getElementById('result');
+const img = document.getElementById('resultImage');
+const video = document.getElementById('resultVideo');
+const downloadBtn = document.getElementById('downloadBtn');
+img.style.display = 'none';
+video.style.display = 'none';
+if (isVideo) {
+video.src = url;
+video.style.display = 'block';
+downloadBtn.href = url;
+downloadBtn.download = 'swapped.mp4';
+} else {
+img.src = url;
+img.style.display = 'block';
+downloadBtn.href = url;
+downloadBtn.download = 'swapped.jpg';
+}
+resultDiv.classList.add('visible');
+} catch (err) {
+const errDiv = document.getElementById('error');
+errDiv.textContent = 'Error: ' + err.message;
+errDiv.classList.add('visible');
+}
+document.getElementById('submitBtn').disabled = false;
+document.getElementById('loading').classList.remove('visible');
+});
+</script>
+</body>
+</html>
